@@ -1,32 +1,69 @@
+import {InlineTree} from '../src/InlineTree';
 import assert from 'node:assert/strict';
 import { layoutTree, demoTree, TreeNode, wrapText } from '../src/model';
 import { hostCSS } from '../src/inline-state';
 import { readableText,plainTextFallback } from '../src/rich-text';
 import {matchHeading} from '../src/navigation';
 import { loadTree } from '../src/load-tree';
-import {createBranchClicks} from '../src/branch-click';
+import {jumpToMatchingSection} from '../src/jump';
 import {bodyHeadings} from '../src/body-headings';
 import {childIds} from '../src/rem-children';
 async function main() {
+  {
+  const opened:string[]=[];
+  const notes:any={};
+  function add(id:string,title:string,parent:string,children:string[]){
+    notes[id]={_id:id,text:[title],parent,children,isDocument:async()=>id==='doc',
+      getChildrenRem:async()=>[],openRemAsPage:async()=>opened.push(id)};
+  }
+  add('doc','Document','',['overview','body']);
+  add('overview','Overall Tree','doc',['heading']);
+  add('heading','Heart','overview',[]);
+  add('body','Heart','doc',['detail']);
+  add('detail','Content','body',[]);
+  const mock:any={focus:{getFocusedRem:async()=>notes.heading},editor:{getSelectedRem:async()=>undefined},
+    rem:{findOne:async(id:string)=>notes[id]},richText:{toString:async(t:string[])=>t.join('')},app:{toast:async()=>{}}};
+  await jumpToMatchingSection(mock,new Set());
+  assert.deepEqual(opened,['body']);
+  await jumpToMatchingSection(mock,new Set(['overview']));
+  const jumps:Promise<void>[]=[];
+  const tree=InlineTree({root:{id:'overview',title:'Overall Tree',children:[{id:'heading',title:'Heart',children:[]}]},
+    onJump:id=>jumps.push(jumpToMatchingSection(mock,new Set(['overview']),{id,rootId:'overview'}))});
+  const labels:any[]=[];
+  function visit(el:any){
+    if(Array.isArray(el)) return el.forEach(visit);
+    if(!el?.props)return;
+    if(el.props.className==='cti-label')labels.push(el.props);
+    visit(el.props.children);
+  }
+  visit(tree);
+  assert.equal(labels.length,2);
+  const click=(opts:any)=>labels[1].onClick({button:0,detail:1,preventDefault(){},stopPropagation(){},...opts});
+  click({metaKey:true});click({detail:2});click({ctrlKey:true});click({metaKey:true,shiftKey:true});
+  assert.equal(jumps.length,0);
+  mock.focus.getFocusedRem=async()=>notes.detail;
+  click({});click({detail:2});
+  await Promise.all(jumps);
+  assert.equal(jumps.length,1);
+  assert.deepEqual(opened,['body','body']);
+  opened.pop();
+  mock.focus.getFocusedRem=async()=>notes.heading;
+  console.log('PASS: Single click uses clicked heading, ignores modifiers and second click.');
+  add('duplicate' ,'Heart','doc',['detail']);
+  notes.doc.children.push('duplicate');
+  await jumpToMatchingSection(mock,new Set());
+  click({});
+  await Promise.all(jumps);
+  notes.heading.text=['Absent'];
+  click({});
+  await Promise.all(jumps);
+  await jumpToMatchingSection(mock,new Set());
+  assert.deepEqual(opened,['body']);
+  console.log('PASS: independent jump, active diagram blocked, ambiguous and missing matches stay put.');
+  }
   assert.deepEqual(await childIds({getChildrenRem:async()=>[{_id:'loaded-child'}]}),['loaded-child']);
   assert.deepEqual(await childIds({children:[],getChildrenRem:async()=>[{_id:'loaded-child'}]}),['loaded-child']);
   assert.deepEqual(await childIds({children:['known'],getChildrenRem:async()=>{throw new Error('unneeded');}}),['known']);
-  const actions:string[]=[],timers=new Map<number,()=>void>();let timerId=0;
-  const clicks=createBranchClicks(id=>actions.push(`toggle:${id}`),id=>actions.push(`open:${id}`),
-    run=>{timers.set(++timerId,run);return timerId as any;},timer=>{timers.delete(timer as any);});
-  const flush=()=>{const runs=[...timers.values()];timers.clear();runs.forEach(run=>run());};
-  clicks.click('section',1);
-  assert.deepEqual(actions,[],'First click must not move the label before the second click.');
-  clicks.click('section',2);flush();
-  assert.deepEqual(actions,['open:section'],'Double click opens once without folding.');
-  actions.length=0;clicks.click('section',1);flush();
-  assert.deepEqual(actions,['toggle:section']);
-  actions.length=0;clicks.click('section',1);clicks.click('section',1);flush();
-  assert.deepEqual(actions,['open:section'],'Two clicks also work when the host resets click detail.');
-  actions.length=0;clicks.click('a',1);clicks.click('b',1);flush();
-  assert.deepEqual(actions,['toggle:a','toggle:b'],'Different branches are not a double click.');
-  actions.length=0;clicks.click('section',0);assert.deepEqual(actions,['toggle:section']);
-  actions.length=0;clicks.click('section',1);clicks.dispose();flush();assert.deepEqual(actions,[]);
   assert.ok(hostCSS('root-123').includes('[data-rem-container-id="root-123"]'));
   assert.throws(()=>hostCSS('bad"id'));
   assert.ok(!hostCSS('root').includes('display: none'));

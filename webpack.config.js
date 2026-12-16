@@ -76,13 +76,15 @@ const config = {
       const widgetName = queryParams["widgetName"];
       if (widgetName == undefined) {document.body.innerHTML+="Widget ID not specified."}
 
-      if (['tree','inline_tree'].includes(widgetName)) {
+      const bundleName = /^inline_tree_[a-zA-Z0-9_-]+$/.test(widgetName || '')
+        ? 'inline_tree' : (/^[a-z_]+$/.test(widgetName || '') ? widgetName : 'index');
+      if (['tree','inline_tree'].includes(bundleName)) {
         const css = document.createElement('link'); css.rel = 'stylesheet';
-        css.href = widgetName+'-sandbox.css?v=${require('./package.json').version}'; document.head.appendChild(css);
+        css.href = bundleName+'-sandbox.css?v=${require('./package.json').version}'; document.head.appendChild(css);
       }
       const s = document.createElement('script');
       s.type = "module";
-      s.src = (/^[a-z_]+$/.test(widgetName || '') ? widgetName : 'index')+"${SANDBOX_SUFFIX}.js?v=${require('./package.json').version}";
+      s.src = bundleName+"${SANDBOX_SUFFIX}.js?v=${require('./package.json').version}";
       document.body.appendChild(s);
       </script>
     `,

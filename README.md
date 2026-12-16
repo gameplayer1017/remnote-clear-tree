@@ -6,27 +6,23 @@ Clear Tree displays a RemNote outline as a horizontal tree in place. Titles stay
 
 1. Focus the parent Rem in the document.
 2. Run **Inline Tree** by typing `/Inline Tree`. The command label includes the Korean text for “toggle tree.”
-3. Click a branch once to collapse or expand it. The action waits about 200 ms to allow a double-click.
-4. Double-click a branch or click a leaf once to open the corresponding note.
-5. Run **Inline Tree** on the parent again to restore the editable outline.
+3. Read the horizontal diagram. Scroll sideways for long branches. Click a label to open a matching body section in the same document. A second click in a double-click does not trigger another jump. All loaded branches remain visible.
+4. Use **×** above the diagram to restore the outline.
 
-If your document has an overview tree and separate body sections, Clear Tree looks for matching titles with content within that document. A matching section number alone is insufficient. For branches, it prefers body headings under the same parent as the overview. If duplicate titles remain ambiguous after comparing parent headings and available content, it opens the original item.
+## Jump to Matching Section
+
+In the original editable outline, place the cursor on a heading and run **Jump to Matching Section** from the command menu. This command works independently of Inline Tree. It searches the same document for a matching heading with children. Parent titles help distinguish duplicates. If the result is missing or ambiguous, the command displays a message and leaves the current note open.
 
 ## Installation
 
-Version 1.0.0 was submitted for review as an unlisted plugin. After approval, install it from its [RemNote plugin page](https://www.remnote.com/plugins/sanghyun-clear-tree). Unlisted plugins are hidden from marketplace search and are accessible through their installation links.
-
-RemNote hosts the approved release, including its mobile assets. If you currently use the localhost development install, switch to the hosted release after approval. Mobile loading is enabled in the manifest. The tree layout was checked in narrow browser viewports, and testing in the RemNote apps on physical iOS and Android devices is pending.
-
-- [Unlisted plugins](https://plugins.remnote.com/advanced/unlisted_plugins)
-- [Submitting plugins](https://plugins.remnote.com/advanced/submitting_plugins)
+Version 1.0.2 is a private build with direct diagram navigation. Mobile loading is enabled. Physical device testing is pending.
 
 ## Permissions and data handling
 
-Clear Tree requests `All / ReadCreateModify` to read the outline, manage the power-up that marks a tree, and collapse or expand the original outline. The implementation preserves note text, hierarchy, order, and flashcard content.
+Clear Tree requests `All / ReadCreateModify` to read the outline, register inline views and migrate legacy Clear Tree tags, and collapse or expand the original outline. The implementation preserves note text, hierarchy, order, and flashcard content.
 
 - Note data stays in RemNote. The plugin does not send it to external services, use analytics, or fetch external content.
-- Local plugin storage records the portal ID associated with a transformed root.
+- Local plugin storage records active root IDs and the portal ID associated with a transformed root.
 - The tree renders in RemNote's `UnderRemEditor` widget. Host CSS is scoped to the parent Rem and is cleared when the widget is removed.
 
 ## Limits and recovery
@@ -57,7 +53,7 @@ python3 scripts/install-local-server.py --dry-run
 python3 scripts/install-local-server.py --install
 ```
 
-## Packaging for review
+## Local packaging
 
 Keep the public GitHub URL in `public/manifest.json` and set `unlisted: true` for an unlisted release.
 
@@ -68,11 +64,11 @@ pnpm run build
 pnpm run package:zip
 ```
 
-Submit the generated `PluginZip.zip` using **Settings → Plugins → Build → Upload plugin** in RemNote.
+Keep this private build separate from the display-only review package.
 
 ## Verification
 
-Automated checks cover hierarchy ordering, cycles, missing nodes, depth and item limits, long labels, rich-text fallback, and duplicate heading matching. Inline rendering and an example of opening a matching body section were verified in RemNote Desktop.
+Tests cover tree loading, layout limits, title matching and the separate command using a simulated document. Live RemNote testing of this version is pending.
 
 ## License
 

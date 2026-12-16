@@ -1,5 +1,5 @@
-export const INLINE_POWERUP = 'clear_tree_inline';
-export const HOST_STYLE_MESSAGE = 'clear-tree-host-style';
+export const INLINE_VIEW_MESSAGE = 'clear-tree-inline-view';
+export const INLINE_ROOTS_KEY = 'inline-roots';
 export const stateKey = (id: string) => `inline-state:${id}`;
 export interface InlineState { portalId?: string }
 // Scope host styling to the exact root Rem. Never move editor rows with flex/position.
@@ -14,3 +14,4 @@ ${root} > .rn-fast-rem-editor-container .rn-rem-bullet { visibility: hidden !imp
 ${root} > .tree-node--parent { min-height: 0 !important; }
 `;
 }
+
